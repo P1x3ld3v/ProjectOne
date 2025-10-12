@@ -26,18 +26,18 @@ class StartState extends FlxState {
         titleText.setFormat(null, 36, FlxColor.YELLOW, "center");
         add(titleText);
 
-        // === Subtext ===
+       
         infoText = new FlxText(0, FlxG.height / 2 + 20, FlxG.width, "Press SPACE to Start");
         infoText.setFormat(null, 16, FlxColor.GRAY, "center");
         add(infoText);
 
-        // === Flash overlay for explosion ===
+      
         bombFlash = new FlxSprite();
         bombFlash.makeGraphic(FlxG.width, FlxG.height, FlxColor.YELLOW);
         bombFlash.alpha = 0;
         add(bombFlash);
 
-        // === Subtle pulsing for infoText ===
+       
         FlxTween.tween(infoText, {alpha: 0.3}, 1.2, {type: FlxTweenType.PINGPONG, ease: FlxEase.sineInOut});
     }
 
