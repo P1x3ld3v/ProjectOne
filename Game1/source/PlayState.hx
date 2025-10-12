@@ -149,6 +149,9 @@ class PlayState extends FlxState {
             currentPlayer = (currentPlayer == 1 ? 2 : 1);
             turnText.text = "It's now Player " + currentPlayer + "'s turn!";
         }
+                if (player1.position == board.length - 1 || player2.position == board.length - 1) {
+    FlxG.switchState(new GameOverState());
+}
     }
 
    
