@@ -67,19 +67,23 @@ class PlayState extends FlxState {
 
     function applyTileEffect(tile:TileType, player:Player):Void {
         if (tile == TileType.Red) {
+            // Red tile: lose gem and fall back one space
             player.position = Math.max(0, player.position - 1);
             player.gems = Math.max(0, player.gems - 1);
         }
         else if (tile == TileType.Blue) {
+            // Blue tile: gain gem (extra if even-numbered tile)
             player.gems += 1;
+            if (player.position % 2 == 0) player.gems += 1;
         }
         else if (tile == TileType.Green) {
+            // Green tile: move forward one extra space
             player.position = Math.min(board.length - 1, player.position + 1);
         }
         else if (tile == TileType.Black) {
+            // Black tile: restart to checkpoint, lose 2 gems
             player.position = player.checkpoint;
-        }
-        else if (tile == TileType.Neutral) {
+            player.gems = Math.max(0, player.gems - 2);
         }
 
         player.sprite.x = player.position * tileSize;
