@@ -1,4 +1,4 @@
-StartState.hx:package;
+package;
 import flixel.FlxState;
 import flixel.FlxG;
 import flixel.text.FlxText;
