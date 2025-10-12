@@ -26,11 +26,6 @@ class GameOverState extends FlxState {
     override public function update(elapsed:Float):Void {
         super.update(elapsed);
 
-        if (player1.position == board.length - 1 || player2.position == board.length - 1) {
-    FlxG.switchState(new GameOverState());
-}
-
-
         if (FlxG.keys.justPressed.R) {
             FlxG.switchState(new StartState());
         }
