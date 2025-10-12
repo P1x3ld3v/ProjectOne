@@ -127,6 +127,9 @@ class PlayState extends FlxState {
     override public function update(elapsed:Float):Void {
         super.update(elapsed);
 
+        if (player.position == board.length - 1) {
+        FlxG.switchState(new GameOverState());
+    }
         if (FlxG.keys.justPressed.SPACE && !helpBg.visible) {
             var roll = FlxG.random.int(1, 6);
 
