@@ -13,9 +13,13 @@ export/neko/bin/assets/images/walkleft.png
 export/neko/bin/assets/images/walkright.png
 export/neko/bin/assets/images/walkup.png
 export/neko/bin/assets/music/music-goes-here.txt
+export/neko/bin/assets/sounds/GameloopMenu.ogg
 export/neko/bin/assets/sounds/gamestart.ogg
+export/neko/bin/assets/sounds/Popnoise.ogg
 export/neko/bin/assets/sounds/sounds-go-here.txt
+export/neko/bin/sounds/GameloopMenu.ogg
 export/neko/bin/sounds/gamestart.ogg
+export/neko/bin/sounds/Popnoise.ogg
 export/neko/bin/sounds/sounds-go-here.txt
 export/neko/bin/flixel/sounds/beep.ogg
 export/neko/bin/flixel/sounds/flixel.ogg

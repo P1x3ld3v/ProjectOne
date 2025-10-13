@@ -35,7 +35,7 @@ class ApplicationMain
 		ManifestResources.init(config);
 		#end
 
-		app.meta["build"] = "23";
+		app.meta["build"] = "42";
 		app.meta["company"] = "HaxeFlixel";
 		app.meta["file"] = "Game1";
 		app.meta["name"] = "Game1";
