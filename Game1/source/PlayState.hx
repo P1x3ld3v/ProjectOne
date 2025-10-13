@@ -1,205 +1,507 @@
 package;
 
-import flixel.FlxState;
-import flixel.FlxG;
-import flixel.FlxSprite;
+import flixel.*;
 import flixel.group.FlxGroup;
 import flixel.text.FlxText;
+import flixel.text.FlxText.FlxTextBorderStyle;
+import flixel.util.FlxTimer;
+import flixel.graphics.FlxGraphic;
+import flixel.util.FlxSpriteUtil;
 import flixel.util.FlxColor;
-import flixel.ui.FlxButton;
 
-enum TileType {
-    Red; Blue; Green; Black; Neutral;
+class TileArt {
+  public static var CELL:Int = 64;
+  public static inline function fetchGraphic(path:String):FlxGraphic return FlxG.bitmap.add(path);
+
+  public static function makeSprite(path:String):FlxSprite {
+    var s = new FlxSprite();
+    s.loadGraphic(fetchGraphic(path));
+    s.setGraphicSize(CELL, CELL);
+    s.updateHitbox();
+    s.antialiasing = true;
+    return s;
+  }
+
+  public static function makeBlack():FlxSprite {
+    var s = new FlxSprite().makeGraphic(CELL, CELL, 0xff1f1f1f); 
+    var inset = Std.int(CELL * 0.28);
+    var inner = new FlxSprite().makeGraphic(CELL - 2*inset, CELL - 2*inset, 0xff2a2a2a);
+    inner.x = inset; inner.y = inset;
+    s.stamp(inner, inset, inset);
+    s.antialiasing = true;
+    return s;
+  }
+
+  public static function makeCheck():FlxSprite {
+    var s = new FlxSprite().makeGraphic(CELL, CELL, 0xffe9c24a);
+    var inset = Std.int(CELL * 0.28);
+    var inner = new FlxSprite().makeGraphic(CELL - 2*inset, CELL - 2*inset, 0xffd7b23e);
+    inner.x = inset; inner.y = inset;
+    s.stamp(inner, inset, inset);
+    s.antialiasing = true;
+    return s;
+  }
 }
 
-class Player {
-    public var sprite:FlxSprite;
-    public var position:Int = 0;
-    public var gems:Int = 0;
-    public var checkpoint:Int = 0;
-    public var color:Int;
+enum Dir { Up; Down; Left; Right; }
 
-    public function new(x:Float, y:Float, c:Int) {
-        sprite = new FlxSprite(x, y);
-        sprite.makeGraphic(16, 16, c);
-        color = c;
-    }
+class SimplePlayer extends FlxSprite {
+  public var pos:Int = 0;
+  public var gems:Int = 0;
+  public var checkpoint:Int = 0;
+
+  var pathUp:String;
+  var pathDown:String;
+  var pathLeft:String;
+  var pathRight:String;
+  var curPath:String = null;
+  var lastDir:Dir = Dir.Right;
+  var renderSize:Int;
+
+  public function new(pathUp:String, pathDown:String, pathLeft:String, pathRight:String, renderSize:Int) {
+    super();
+    this.pathUp = pathUp; this.pathDown = pathDown; this.pathLeft = pathLeft; this.pathRight = pathRight;
+    this.renderSize = renderSize;
+
+    ensureStrip(pathRight);
+    animation.play("idle");
+    antialiasing = true;
+  }
+
+  inline function ensureStrip(path:String) {
+    if (curPath == path) return;
+
+    var tmp = new FlxSprite().loadGraphic(TileArt.fetchGraphic(path));
+    var fw = Std.int(tmp.width / 3);
+    var fh = Std.int(tmp.height);
+    loadGraphic(TileArt.fetchGraphic(path), true, fw, fh);
+
+    animation.add("idle", [1], 0, false);
+    animation.add("walk", [0, 1, 2], 8, true);
+
+    setGraphicSize(renderSize, renderSize);
+    updateHitbox();
+    antialiasing = true;
+
+    curPath = path;
+  }
+
+  inline function stripFor(d:Dir):String return switch d {
+    case Dir.Up: pathUp; case Dir.Down: pathDown; case Dir.Left: pathLeft; case Dir.Right: pathRight;
+  }
+
+  public function startWalk(d:Dir) {
+    lastDir = d;
+    ensureStrip(stripFor(d));
+    animation.play("walk");
+  }
+
+  public function playIdle(?d:Dir) {
+    if (d != null) lastDir = d;
+    ensureStrip(stripFor(lastDir));
+    animation.play("idle");
+  }
 }
+
+enum TileType { Red; Blue; Green; Black; Check; Neutral; }
+inline function imax(a:Int,b:Int):Int return a>b?a:b;
 
 class PlayState extends FlxState {
-    var board:Array<TileType>;
-    var tiles:FlxGroup;
-    var tileSize:Int = 32;
+  
+  public static inline var P_BLUE   = "assets/images/bluetile.png";
+  public static inline var P_GREEN  = "assets/images/greentile.png";
+  public static inline var P_RED    = "assets/images/redtile.png";
+  public static inline var P_GRAY   = "assets/images/graytile.png"; 
+  public static inline var P_RIGHT  = "assets/images/walkright.png";
+  public static inline var P_LEFT   = "assets/images/walkleft.png";
+  public static inline var P_UP     = "assets/images/walkup.png";
+  public static inline var P_DOWN   = "assets/images/walkdown.png";
 
-    var player1:Player;
-    var player2:Player;
-    var currentPlayer:Int = 1;
+  public static inline var COLS:Int = 10;
+  public static inline var ROWS:Int = 8;
+  public static inline var LOOP_LEN:Int = 2*(COLS + ROWS) - 4;
 
-    var rollText:FlxText;
-    var gemText:FlxText;
-    var p1Text:FlxText;
-    var p2Text:FlxText;
-    var turnText:FlxText;
+  public static inline var BOARD_MARGIN:Int = 24;
+  public static inline var SAFE_BOTTOM:Int  = 48;
 
-    var howToPlayBtn:FlxButton;
-    var helpBg:FlxSprite;
-    var helpPanel:FlxSprite;
-    var helpBox:FlxText;
-    var closeBtn:FlxButton;
+  var X_PAD:Int;
+  var Y_PAD:Int;
 
-    override public function create():Void {
-        super.create();
+  public static inline var TARGET_GEMS:Int      = 10; 
+  public static inline var CHECK_EVERY:Int      = 6;  
+  public static inline var REGEN_EVERY_LAPS:Int = 0;
+  public static inline var GO_GEM_BONUS:Int     = 0;
 
-        // --- Board ---
-        board = [
-            TileType.Neutral, TileType.Blue, TileType.Red, TileType.Green,
-            TileType.Blue, TileType.Black, TileType.Red, TileType.Blue,
-            TileType.Green, TileType.Red
-        ];
+  var tiles:Array<TileType>;
+  var tileSprites:FlxGroup;
+  var players:Array<SimplePlayer>;
+  var current:Int = 0;
+  var lapCount:Int = 0;
+  var rolling:Bool=false; var moving:Bool=false; var stepsLeft:Int=0; var moveTimer:Float=0;
+  var gameOver:Bool=false;
 
-        tiles = new FlxGroup();
-        for (i in 0...board.length) {
-            var tile = new FlxSprite(i * tileSize, 100);
-            tile.makeGraphic(tileSize, tileSize, tileColor(board[i]));
-            tiles.add(tile);
-        }
-        add(tiles);
+  var hudPanel:FlxSprite;
+  var hudP1:FlxText; var hudP2:FlxText; var hudTarget:FlxText;
+  var hudTurnMid:FlxText; var hudRollMid:FlxText;
 
-        // --- Players ---
-        player1 = new Player(0, 140, FlxColor.YELLOW);
-        player2 = new Player(0, 170, FlxColor.CYAN);
-        add(player1.sprite);
-        add(player2.sprite);
+  inline function innerLeft()  return X_PAD + TileArt.CELL;
+  inline function innerTop()   return Y_PAD + TileArt.CELL;
+  inline function innerWidth() return (COLS - 2) * TileArt.CELL;
+  inline function innerHeight()return (ROWS - 2) * TileArt.CELL;
 
-        // --- HUD ---
-        rollText = new FlxText(10, 10, 300, "Press SPACE to roll!");
-        gemText  = new FlxText(10, 30, 300, "Gems: P1=0 | P2=0");
-        add(rollText); 
-        add(gemText);
+  override public function create():Void {
+    super.create();
+    FlxG.mouse.visible = false;
 
-        p1Text = new FlxText(400, 10, 200, "Player 1 : Gems 0");
-        p2Text = new FlxText(400, 30, 200, "Player 2 : Gems 0");
-        turnText = new FlxText(400, 50, 200, "Turn : Player 1");
-        add(p1Text); 
-        add(p2Text); 
-        add(turnText);
+    var availW = FlxG.width  - 2*BOARD_MARGIN;
+    var availH = FlxG.height - 2*BOARD_MARGIN - SAFE_BOTTOM;
+    var cellByW = Math.floor(availW / COLS);
+    var cellByH = Math.floor(availH / ROWS);
+    TileArt.CELL = Std.int(Math.max(16, Math.min(cellByW, cellByH)));
 
-        howToPlayBtn = new FlxButton(400, 80, "How to Play", showHelp);
-        add(howToPlayBtn);
+    var totalW = COLS * TileArt.CELL;
+    var totalH = ROWS * TileArt.CELL;
 
-        // === Help overlay ===
-        helpBg = new FlxSprite();
-        helpBg.makeGraphic(FlxG.width, FlxG.height, FlxColor.fromRGB(0,0,0,200));
-        helpBg.visible = false;
-        add(helpBg);
+    var desiredX = Std.int((FlxG.width  - totalW) * 0.5);
+    var minLeft  = BOARD_MARGIN;
+    var maxLeft  = FlxG.width - totalW - BOARD_MARGIN;
+    if (maxLeft < minLeft) maxLeft = minLeft;
+    X_PAD = Std.int(Math.max(minLeft, Math.min(desiredX, maxLeft)));
 
-        // Blue help panel (taller to cover goal line)
-        helpPanel = new FlxSprite(FlxG.width/2 - 200, FlxG.height/2 - 150);
-        helpPanel.makeGraphic(400, 340, FlxColor.fromRGB(25,40,70,230));
-        helpPanel.visible = false;
-        add(helpPanel);
+    var desiredY = Std.int((FlxG.height - totalH) * 0.5);
+    var minTop   = BOARD_MARGIN;
+    var maxTop   = FlxG.height - totalH - SAFE_BOTTOM;
+    if (maxTop < minTop) maxTop = minTop;
+    Y_PAD = Std.int(Math.max(minTop, Math.min(desiredY, maxTop)));
 
-        // Help text (clean, static)
-        helpBox = new FlxText(FlxG.width/2 - 180, FlxG.height/2 - 135, 360,
-            "HOW TO PLAY\n\n" +
-            "1. Press SPACE to roll the dice.\n\n" +
-            "2. Your token moves forward the number rolled.\n\n" +
-            "3. Each tile color affects your gems:\n" +
-            "   Red   – Lose 1 gem & move back\n" +
-            "   Blue  – Gain gem(s)\n" +
-            "   Green – Move ahead one extra space\n" +
-            "   Black – Return to checkpoint\n\n" +
-            "4. After rolling, it becomes the next player's turn.\n\n" +
-            "Goal: Finish the game with the most gems!"
-        );
-        helpBox.setFormat(null, 14, FlxColor.WHITE, "left");
-        helpBox.visible = false;
-        add(helpBox);
+    tiles = makeLoopTiles();
+    tileSprites = new FlxGroup(); add(tileSprites);
+    drawBoard();
 
-        // --- Close button (static, centered below panel) ---
-        closeBtn = new FlxButton(0, 0, "Close", hideHelp);
-        closeBtn.x = helpPanel.x + (helpPanel.width / 2) - (closeBtn.width / 2);
-        closeBtn.y = helpPanel.y + helpPanel.height + 10;
-        closeBtn.visible = false;
-        add(closeBtn);
+    players = [
+      new SimplePlayer(P_UP, P_DOWN, P_LEFT, P_RIGHT, Std.int(TileArt.CELL*0.85)),
+      new SimplePlayer(P_UP, P_DOWN, P_LEFT, P_RIGHT, Std.int(TileArt.CELL*0.85))
+    ];
+    for (p in players) { p.pos = 0; p.checkpoint = 0; add(p); }
+    setPlayerXY(0); setPlayerXY(1);
+
+    buildHud();
+  }
+
+  function buildHud():Void {
+    var panelX = innerLeft() + 12;
+    var panelY = innerTop() + 8;
+    var panelW = innerWidth() - 24;
+    var panelH = 100;
+
+    hudPanel = new FlxSprite(panelX, panelY).makeGraphic(panelW, panelH, 0x99000000);
+    add(hudPanel);
+    var border = { color: 0xaa000000, thickness: 1, alpha: 1.0, pixelHinting: true };
+    FlxSpriteUtil.drawRect(hudPanel, 0, 0, panelW, panelH, FlxColor.TRANSPARENT, border);
+
+    var pad = 12;
+    var usable = panelW - pad * 3;
+    var leftW  = Std.int(usable * 0.62);
+    var rightW = usable - leftW;
+
+    var minLeft  = 320;
+    var minRight = 160;
+    var sumMin = minLeft + minRight;
+    if (sumMin > usable) {
+      var scale = usable / sumMin;
+      minLeft  = Std.int(minLeft  * scale);
+      minRight = usable - minLeft;
+    }
+    if (leftW < minLeft)  leftW  = minLeft;
+    rightW = usable - leftW;
+    if (rightW < minRight) { rightW = minRight; leftW = usable - rightW; }
+
+    var leftX  = panelX + pad;
+    var rightX = leftX  + leftW + pad;
+
+    hudP1 = new FlxText(leftX, panelY + 8, leftW, "P1 Gems: 0", 18);
+    hudP1.alignment = "left";
+    hudP2 = new FlxText(leftX, panelY + 36, leftW, "P2 Gems: 0", 18);
+    hudP2.alignment = "left";
+    hudTarget = new FlxText(rightX, panelY + 20, rightW, "Target: " + TARGET_GEMS, 18);
+    hudTarget.alignment = "right";
+
+    for (t in [hudP1, hudP2, hudTarget]) {
+      t.setBorderStyle(FlxTextBorderStyle.OUTLINE, FlxColor.BLACK, 2);
+      t.color = FlxColor.WHITE;
+      t.scrollFactor.set(0, 0);
+      add(t);
     }
 
-    override public function update(elapsed:Float):Void {
-        super.update(elapsed);
+    var centerW = innerWidth() - 40;
+    var centerX = innerLeft() + 20;
+    var centerY = innerTop() + Std.int(innerHeight() * 0.5) - 18;
+    hudTurnMid = new FlxText(centerX, centerY, centerW, turnText(), 22);
+    hudTurnMid.alignment = "center";
+    hudTurnMid.setBorderStyle(FlxTextBorderStyle.OUTLINE, FlxColor.BLACK, 2);
+    add(hudTurnMid);
 
-        if (FlxG.keys.justPressed.ESCAPE)
-        {
-            trace("Pausing game, passing PlayState: " + this);
-            openSubState (new PauseState()); // Updated for deprecated warning
+    hudRollMid = new FlxText(centerX, centerY + 32, centerW, "Press SPACE to roll", 22);
+    hudRollMid.alignment = "center";
+    hudRollMid.setBorderStyle(FlxTextBorderStyle.OUTLINE, FlxColor.BLACK, 2);
+    add(hudRollMid);
+  }
+
+  override public function update(elapsed:Float):Void {
+    super.update(elapsed);
+    if (FlxG.keys.justPressed.R) FlxG.switchState(PlayState.new);
+    if (!gameOver && !rolling && !moving && FlxG.keys.justPressed.SPACE) beginRoll();
+    if (moving) stepMove(elapsed);
+  }
+
+  function beginRoll():Void {
+    rolling = true; hudRollMid.text = "Rolling...";
+    var t = new FlxTimer();
+    t.start(0.06, function(_){
+      var n = FlxG.random.int(1,6); stepsLeft = n;
+      hudRollMid.text = "Player " + (current+1) + " rolled " + n;
+    }, 10);
+    new FlxTimer().start(0.06*10, function(_){
+      rolling = false; moving = true; moveTimer = 0;
+    });
+  }
+
+  function stepMove(dt:Float):Void {
+    moveTimer += dt; if (moveTimer < 0.14) return; moveTimer = 0;
+    var pl = players[current];
+
+    if (stepsLeft > 0) {
+      var old = pl.pos;
+      var next = (pl.pos + 1) % LOOP_LEN;
+      pl.startWalk(dirFromDelta(old, next));
+      pl.pos = next;
+      setPlayerXY(current);
+      stepsLeft--;
+
+      if (pl.pos == 0 && old != 0 && GO_GEM_BONUS > 0) pl.gems += GO_GEM_BONUS;
+    }
+
+    if (stepsLeft == 0) onLand();
+  }
+
+  function onLand():Void {
+    moving = false; var pl = players[current]; pl.playIdle();
+    applyTile(tiles[pl.pos], pl);
+
+    if (pl.gems >= TARGET_GEMS) {
+      hudTurnMid.text = "Player " + (current+1) + " wins!";
+      hudRollMid.text = "Press R to restart";
+      gameOver = true;
+      return;
+    }
+
+    current = 1 - current; hudTurnMid.text = turnText(); hudRollMid.text = "Press SPACE to roll";
+  }
+
+  function applyTile(tile:TileType, pl:SimplePlayer):Void {
+    switch (tile) {
+      case TileType.Blue:
+        pl.gems += 1;
+      case TileType.Red:
+        pl.gems = (pl.gems > 0) ? (pl.gems - 1) : 0;
+      case TileType.Green:
+        pl.gems += 1;
+      case TileType.Black:
+        var target = (pl.pos - 2 + LOOP_LEN) % LOOP_LEN;
+        var dir = dirFromDelta(pl.pos, target);
+        pl.pos = target; pl.startWalk(dir); setPlayerXY(current); pl.playIdle();
+      case TileType.Check, TileType.Neutral:
+    }
+    hudP1.text = "P1 Gems: " + players[0].gems;
+    hudP2.text = "P2 Gems: " + players[1].gems;
+  }
+
+  function makeLoopTiles():Array<TileType> {
+    var arr = [for (_ in 0...LOOP_LEN) TileType.Neutral];
+    arr[0] = TileType.Check;
+
+    for (i in 1...LOOP_LEN) {
+      var r = FlxG.random.float();
+      arr[i] =
+        (r < 0.05) ? TileType.Black :
+        (r < 0.14) ? TileType.Red   :
+        (r < 0.24) ? TileType.Green :
+        (r < 0.70) ? TileType.Blue  :
+                     TileType.Neutral;
+    }
+
+    for (i in 0...LOOP_LEN) {
+      var t = arr[i];
+      if (t == TileType.Check || t == TileType.Neutral) continue;
+      var i1 = (i + 1) % LOOP_LEN;
+      var i2 = (i + 2) % LOOP_LEN;
+      if (arr[i1] == t && arr[i2] == t) arr[i1] = TileType.Blue;
+    }
+
+    var start = 0;
+    while (start < LOOP_LEN) {
+      var found = false;
+      for (j in 0...CHECK_EVERY) {
+        var idx = (start + j) % LOOP_LEN;
+        if (arr[idx] == TileType.Blue) { found = true; break; }
+      }
+      if (!found) {
+        var cands = new Array<Int>();
+        for (j in 0...CHECK_EVERY) {
+          var idx2 = (start + j) % LOOP_LEN;
+          if (arr[idx2] != TileType.Check) cands.push(idx2);
         }
-    
-       
-        if (FlxG.keys.justPressed.SPACE && !helpBg.visible) {
-            var roll = FlxG.random.int(1, 6);
+        if (cands.length > 0) arr[cands[FlxG.random.int(0, cands.length-1)]] = TileType.Blue;
+      }
+      start += CHECK_EVERY;
+    }
 
-            
-            rollText.text = "Player " + currentPlayer + " has rolled: " + roll;
+    spreadBlacks(arr);
 
-            var current = (currentPlayer == 1) ? player1 : player2;
-            current.position += roll;
-            if (current.position >= board.length) current.position = board.length - 1;
+    return arr;
+  }
 
-            applyTileEffect(board[current.position], current);
+  function spreadBlacks(arr:Array<TileType>):Void {
+    final END_BAND_FRACTION:Float = 0.25; 
+    var band = Std.int(LOOP_LEN * END_BAND_FRACTION);
+    if (band <= 0) return;
+    var endStart = LOOP_LEN - band;
 
-            // Update gem counters
-            p1Text.text = "Player 1 : Gems " + player1.gems;
-            p2Text.text = "Player 2 : Gems " + player2.gems;
-            gemText.text = "Gems: P1=" + player1.gems + " | P2=" + player2.gems;
+    inline function neighborsAreBlack(idx:Int):Bool {
+      var p = (idx - 1 + LOOP_LEN) % LOOP_LEN;
+      var n = (idx + 1) % LOOP_LEN;
+      return (arr[p] == TileType.Black) || (arr[n] == TileType.Black);
+    }
 
-            //  Switch turns and display whose turn it is next
-            currentPlayer = (currentPlayer == 1 ? 2 : 1);
-            turnText.text = "It's now Player " + currentPlayer + "'s turn!";
-        }
-                if (player1.position == board.length - 1 || player2.position == board.length - 1) {
-    FlxG.switchState(new GameOverState());
+    var blacks = new Array<Int>();
+    var blacksInBand = new Array<Int>();
+    for (i in 0...LOOP_LEN) {
+      if (arr[i] == TileType.Black) {
+        blacks.push(i);
+        if (i >= endStart) blacksInBand.push(i);
+      }
+    }
+
+    var dst = new Array<Int>();
+    for (i in 1...endStart) if (arr[i] != TileType.Check && arr[i] != TileType.Black) dst.push(i);
+    if (dst.length == 0) return;
+
+    var safeDst = new Array<Int>();
+    for (i in dst) if (!neighborsAreBlack(i)) safeDst.push(i);
+
+    for (src in blacksInBand) {
+      var pool = (safeDst.length > 0) ? safeDst : dst;
+      if (pool.length == 0) break;
+
+      var pick = pool[FlxG.random.int(0, pool.length - 1)];
+      arr[pick] = TileType.Black;
+      arr[src]  = TileType.Blue;
+
+      pool.remove(pick); dst.remove(pick); safeDst.remove(pick);
+    }
+
+    var hasEarlyBlack = false;
+    for (i in 1...endStart) if (arr[i] == TileType.Black) { hasEarlyBlack = true; break; }
+    if (!hasEarlyBlack) {
+
+      var pool2 = (safeDst.length > 0) ? safeDst : dst;
+      if (pool2.length > 0) {
+        var pick2 = pool2[FlxG.random.int(0, pool2.length - 1)];
+        arr[pick2] = TileType.Black;
+
+        for (i in endStart...LOOP_LEN) if (arr[i] == TileType.Black) { arr[i] = TileType.Blue; break; }
+      }
+    }
+  }
+
+  function drawBoard():Void {
+    tileSprites.clear();
+    for (i in 0...LOOP_LEN) {
+      var cell = loopIndexToCell(i);
+      var x = X_PAD + cell.cx * TileArt.CELL;
+      var y = Y_PAD + cell.cy * TileArt.CELL;
+
+      var s:FlxSprite = switch (tiles[i]) {
+        case TileType.Blue:    TileArt.makeSprite(P_BLUE);
+        case TileType.Red:     TileArt.makeSprite(P_RED);
+        case TileType.Green:   TileArt.makeSprite(P_GREEN);
+        case TileType.Black:   TileArt.makeBlack();     
+        case TileType.Check:   TileArt.makeCheck();
+        case TileType.Neutral: TileArt.makeSprite(P_GRAY);
+      }
+      s.x = x; s.y = y; tileSprites.add(s);
+
+      var frame = new FlxSprite(x, y).makeGraphic(TileArt.CELL, TileArt.CELL, 0x00000000);
+      var border = { color: 0xff6e6e6e, thickness: 1, alpha: 1.0, pixelHinting: true };
+      FlxSpriteUtil.drawLine(frame, 0, 0, TileArt.CELL-1, 0, border);
+      FlxSpriteUtil.drawLine(frame, TileArt.CELL-1, 0, TileArt.CELL-1, TileArt.CELL-1, border);
+      FlxSpriteUtil.drawLine(frame, TileArt.CELL-1, TileArt.CELL-1, 0, TileArt.CELL-1, border);
+      FlxSpriteUtil.drawLine(frame, 0, TileArt.CELL-1, 0, 0, border);
+      frame.alpha = 0.6; add(frame);
+    }
+  }
+
+  function loopIndexToCell(i:Int):{cx:Int, cy:Int} {
+    var nTop    = COLS;
+    var nRight  = ROWS - 1;
+    var nBottom = COLS - 1;
+
+    if (i < nTop)        return { cx: i,              cy: 0 };
+    i -= nTop;
+    if (i < nRight)      return { cx: COLS - 1,       cy: i + 1 };
+    i -= nRight;
+    if (i < nBottom)     return { cx: (COLS - 2) - i, cy: ROWS - 1 };
+    i -= nBottom;
+    return { cx: 0, cy: (ROWS - 2) - i + 1 };
+  }
+
+  inline function dirFromDelta(oldPos:Int, newPos:Int):Dir {
+    var a = loopIndexToCell(oldPos);
+    var b = loopIndexToCell(newPos);
+    if (b.cx > a.cx) return Dir.Right;
+    if (b.cx < a.cx) return Dir.Left;
+    if (b.cy > a.cy) return Dir.Down;
+    return Dir.Up;
+  }
+
+  function setPlayerXY(idxPlayer:Int):Void {
+    var p = players[idxPlayer];
+    var cell = loopIndexToCell(p.pos);
+
+    var x0 = X_PAD + cell.cx * TileArt.CELL;
+    var y0 = Y_PAD + cell.cy * TileArt.CELL;
+
+    var inset = Std.int(TileArt.CELL * 0.08);
+    var pw = Std.int(p.width);
+    var ph = Std.int(p.height);
+
+    var px:Int;
+    var py:Int;
+
+    var onTop    = (cell.cy == 0);
+    var onBottom = (cell.cy == ROWS - 1);
+    var onLeft   = (cell.cx == 0);
+    var onRight  = (cell.cx == COLS - 1);
+
+    if (onTop) {
+      px = x0 + (idxPlayer == 0 ? inset : (TileArt.CELL - pw - inset));
+      py = y0 + inset;
+    } else if (onRight) {
+      px = x0 + (TileArt.CELL - pw - inset);
+      py = y0 + (idxPlayer == 0 ? inset : (TileArt.CELL - ph - inset));
+    } else if (onBottom) {
+      px = x0 + (idxPlayer == 0 ? inset : (TileArt.CELL - pw - inset));
+      py = y0 + (TileArt.CELL - ph - inset);
+    } else if (onLeft) {
+      px = x0 + inset;
+      py = y0 + (idxPlayer == 0 ? inset : (TileArt.CELL - ph - inset));
+    } else {
+      px = x0 + inset;
+      py = y0 + inset;
+    }
+
+    p.setPosition(px, py);
+  }
+
+  inline function turnText():String return "Player " + (current+1) + "'s turn";
 }
-    }
-
-   
-    function showHelp():Void {
-        helpBg.visible = true;
-        helpPanel.visible = true;
-        helpBox.visible = true;
-        closeBtn.visible = true;
-
-        helpBg.alpha = helpPanel.alpha = helpBox.alpha = closeBtn.alpha = 1;
-    }
-
-    function hideHelp():Void {
-        helpBg.visible = helpPanel.visible = helpBox.visible = closeBtn.visible = false;
-    }
-
-    // === Tile effects ===
-    function applyTileEffect(tile:TileType, player:Player):Void {
-        if (tile == TileType.Red) {
-            player.position = Std.int(Math.max(0, player.position - 1));
-            player.gems = Std.int(Math.max(0, player.gems - 1));
-        } else if (tile == TileType.Blue) {
-            player.gems += 1;
-            if (player.position % 2 == 0) player.gems += 1;
-        } else if (tile == TileType.Green) {
-            player.position = Std.int(Math.min(board.length - 1, player.position + 1));
-        } else if (tile == TileType.Black) {
-            player.position = player.checkpoint;
-            player.gems = Std.int(Math.max(0, player.gems - 2));
-        }
-        player.sprite.x = player.position * tileSize;
-    }
-
-    function tileColor(tile:TileType):Int {
-        return switch(tile) {
-            case Red: FlxColor.RED;
-            case Blue: FlxColor.BLUE;
-            case Green: FlxColor.GREEN;
-            case Black: FlxColor.BLACK;
-            case Neutral: FlxColor.GRAY;
-        }
-    }
-}
-
-

@@ -51,22 +51,20 @@ class StartState extends FlxState {
     }
 
     function startExplosion():Void {
-        // Quick yellow flash + camera shake
+        FlxG.sound.play("sounds/gamestart.ogg"); // Play sound here
+
         FlxG.camera.flash(FlxColor.YELLOW, 0.2);
         FlxG.camera.shake(0.02, 0.3);
 
-        // Simulate expanding yellow explosion overlay
         bombFlash.alpha = 1;
         FlxTween.tween(bombFlash, {alpha: 0}, 0.6, {ease: FlxEase.quadOut});
 
-        // Shrink and fade title for nice transition
         FlxTween.tween(titleText.scale, {x: 0, y: 0}, 0.6, {ease: FlxEase.backIn});
         FlxTween.tween(titleText, {alpha: 0}, 0.5);
         FlxTween.tween(infoText, {alpha: 0}, 0.3);
 
-        // Use a timer instead of delayedCall
         var timer = new FlxTimer();
-        timer.start(0.7, function(_) {
+        timer.start(1.2, function(_) {
             FlxG.switchState(new MenuState());
         });
     }

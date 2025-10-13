@@ -88,6 +88,7 @@ class MenuState extends FlxState
     function onPlay():Void
     {
         FlxG.camera.fade(FlxColor.BLACK, 0.3, false, function() {
+
             FlxG.switchState(new PlayState());
         });
     }
