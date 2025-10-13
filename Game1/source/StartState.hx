@@ -14,12 +14,15 @@ class StartState extends FlxState {
     var infoText:FlxText;
     var bombFlash:FlxSprite;
     var started:Bool = false;
+    var bg:FlxSprite;
 
     override public function create():Void {
         super.create();
 
         
-        FlxG.cameras.bgColor = FlxColor.BLACK;
+         bg = new FlxSprite();
+        bg.loadGraphic("assets/images/back.png");
+        add(bg);
 
         
         titleText = new FlxText(0, FlxG.height / 2 - 60, FlxG.width, "ARE YOU READY TO PARTY?");

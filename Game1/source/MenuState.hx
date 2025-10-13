@@ -28,7 +28,7 @@ class MenuState extends FlxState
         FlxG.sound.music.persist = true;
 
         bg = new FlxSprite();
-        bg.makeGraphic(FlxG.width, FlxG.height, FlxColor.BLACK);
+        bg.loadGraphic("assets/images/MenuStatebg.png");
         add(bg);
        
         title = new FlxText(0, FlxG.height * 0.25, FlxG.width, "BLOCK PARTY");

@@ -1,4 +1,5 @@
 export/neko/bin/assets/data/data-goes-here.txt
+export/neko/bin/assets/images/back.png
 export/neko/bin/assets/images/blackhole.png
 export/neko/bin/assets/images/bluetile.png
 export/neko/bin/assets/images/colseBtn.png
@@ -9,9 +10,11 @@ export/neko/bin/assets/images/diceOne.png
 export/neko/bin/assets/images/diceSix.png
 export/neko/bin/assets/images/diceThree.png
 export/neko/bin/assets/images/diceTwo.png
+export/neko/bin/assets/images/Game Programming Project 1 Report 1211305.pdf
 export/neko/bin/assets/images/graytile.png
 export/neko/bin/assets/images/greentile.png
 export/neko/bin/assets/images/images-go-here.txt
+export/neko/bin/assets/images/MenuStatebg.png
 export/neko/bin/assets/images/PauseButtons.jpg
 export/neko/bin/assets/images/redtile.png
 export/neko/bin/assets/images/restartbtn.png
