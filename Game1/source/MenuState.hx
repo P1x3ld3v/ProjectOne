@@ -18,6 +18,7 @@ class MenuState extends FlxState
     var helpText:FlxText;
     var closeBtn:FlxButton;
     var helpBg:FlxSprite;
+    var runner:FlxSprite;
 
     override public function create():Void
     {
@@ -25,11 +26,10 @@ class MenuState extends FlxState
 
         FlxG.sound.playMusic("sounds/PixelParty_TannerBell_studio.wav", 1.0, true);
         FlxG.sound.music.persist = true;
-                       
+
         bg = new FlxSprite();
         bg.makeGraphic(FlxG.width, FlxG.height, FlxColor.BLACK);
         add(bg);
-
        
         title = new FlxText(0, FlxG.height * 0.25, FlxG.width, "BLOCK PARTY");
         title.setFormat(null, 48, FlxColor.YELLOW, "center", FlxTextBorderStyle.SHADOW, FlxColor.BLACK);
@@ -40,7 +40,6 @@ class MenuState extends FlxState
         helpBg.makeGraphic(FlxG.width, FlxG.height, FlxColor.fromRGB(0,0,0,200));
         helpBg.visible = false;
         add(helpBg);
-
     
         playButton = createStyledButton(FlxG.height * 0.55, "PLAY", onPlay);
         infoButton = createStyledButton(FlxG.height * 0.65, "INSTRUCTIONS", onInfo);

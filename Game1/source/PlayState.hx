@@ -115,6 +115,7 @@ class PlayState extends FlxState {
     override public function update(elapsed:Float):Void {
         super.update(elapsed);
         if (!moving && FlxG.keys.justPressed.SPACE) showDiceRoll();
+
     }
 
     // Displays dice roll animation.
@@ -127,6 +128,7 @@ class PlayState extends FlxState {
         diceSprite.updateHitbox();
         add(diceSprite);
 
+
         var finalRoll = FlxG.random.int(1, 6);
         var count = 0;
 
@@ -136,6 +138,8 @@ class PlayState extends FlxState {
             count++;
 
             if (count > 10) {
+                      FlxG.sound.play("sounds/Rolledbig.ogg");
+
                 diceSprite.loadGraphic("assets/images/dice" + getDiceName(finalRoll) + ".png");
 
                 FlxTween.tween(diceSprite.scale, {x: 1.3, y: 1.3}, 0.2, {
@@ -150,6 +154,7 @@ class PlayState extends FlxState {
                 });
             } else new FlxTimer().start(0.1, function(_) flicker());
         }
+        FlxG.sound.play("sounds/DiceRoll.ogg");
 
         flicker();
     }
@@ -284,7 +289,6 @@ class PlayState extends FlxState {
 
         switch (tile) {
             case Red:
-            
                 FlxG.sound.play("sounds/Dropgem.ogg");
                 popup.text = "-1 Gem!";
                 popup.color = FlxColor.RED;
