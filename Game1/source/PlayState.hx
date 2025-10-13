@@ -284,23 +284,28 @@ class PlayState extends FlxState {
 
         switch (tile) {
             case Red:
+            
+                FlxG.sound.play("sounds/Dropgem.ogg");
                 popup.text = "-1 Gem!";
                 popup.color = FlxColor.RED;
                 FlxG.camera.shake(0.01, 0.3);
                 player.gems = Std.int(Math.max(0, player.gems - 1));
 
             case Blue:
+                FlxG.sound.play("sounds/Getsgem.ogg");
                 popup.text = "+2 Gems!";
                 popup.color = FlxColor.BLUE;
                 player.gems += (player.gridIndex % 2 == 0) ? 2 : 1;
 
             case Green:
+                FlxG.sound.play("sounds/Getsgem.ogg");
                 popup.text = "+1 Gem & Checkpoint!";
                 popup.color = FlxColor.LIME;
                 player.gems += 1;
                 player.checkpoint = player.gridIndex;
 
             case Black:
+                FlxG.sound.play("sounds/Blackhole.ogg");
                 popup.text = "Back to Checkpoint!";
                 popup.color = FlxColor.BLACK;
                 FlxG.camera.flash(FlxColor.RED, 0.4);

@@ -113,12 +113,20 @@ import sys.FileSystem;
 @:keep @:bind @:noCompletion #if display private #end class __ASSET__assets_images_walkright_png extends flash.display.BitmapData { public function new () { super (0, 0, true, 0); } }
 @:keep @:bind @:noCompletion #if display private #end class __ASSET__assets_images_walkup_png extends flash.display.BitmapData { public function new () { super (0, 0, true, 0); } }
 @:keep @:bind @:noCompletion #if display private #end class __ASSET__assets_music_music_goes_here_txt extends null { }
+@:keep @:bind @:noCompletion #if display private #end class __ASSET__assets_sounds_blackhole_ogg extends null { }
+@:keep @:bind @:noCompletion #if display private #end class __ASSET__assets_sounds_dropgem_ogg extends null { }
 @:keep @:bind @:noCompletion #if display private #end class __ASSET__assets_sounds_gameloopmenu_ogg extends null { }
 @:keep @:bind @:noCompletion #if display private #end class __ASSET__assets_sounds_gamestart_ogg extends null { }
+@:keep @:bind @:noCompletion #if display private #end class __ASSET__assets_sounds_getsgem_ogg extends null { }
+@:keep @:bind @:noCompletion #if display private #end class __ASSET__assets_sounds_pixelparty_tannerbell_studio_wav extends null { }
 @:keep @:bind @:noCompletion #if display private #end class __ASSET__assets_sounds_popnoise_ogg extends null { }
 @:keep @:bind @:noCompletion #if display private #end class __ASSET__assets_sounds_sounds_go_here_txt extends null { }
+@:keep @:bind @:noCompletion #if display private #end class __ASSET__sounds_blackhole_ogg extends null { }
+@:keep @:bind @:noCompletion #if display private #end class __ASSET__sounds_dropgem_ogg extends null { }
 @:keep @:bind @:noCompletion #if display private #end class __ASSET__sounds_gameloopmenu_ogg extends null { }
 @:keep @:bind @:noCompletion #if display private #end class __ASSET__sounds_gamestart_ogg extends null { }
+@:keep @:bind @:noCompletion #if display private #end class __ASSET__sounds_getsgem_ogg extends null { }
+@:keep @:bind @:noCompletion #if display private #end class __ASSET__sounds_pixelparty_tannerbell_studio_wav extends null { }
 @:keep @:bind @:noCompletion #if display private #end class __ASSET__sounds_popnoise_ogg extends null { }
 @:keep @:bind @:noCompletion #if display private #end class __ASSET__sounds_sounds_go_here_txt extends null { }
 @:keep @:bind @:noCompletion #if display private #end class __ASSET__flixel_sounds_beep_ogg extends null { }

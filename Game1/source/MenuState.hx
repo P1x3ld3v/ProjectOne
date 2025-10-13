@@ -23,8 +23,9 @@ class MenuState extends FlxState
     {
         super.create();
 
-        FlxG.sound.play("sounds/GameloopMenu.ogg");
-        
+        FlxG.sound.playMusic("sounds/PixelParty_TannerBell_studio.wav", 1.0, true);
+        FlxG.sound.music.persist = true;
+                       
         bg = new FlxSprite();
         bg.makeGraphic(FlxG.width, FlxG.height, FlxColor.BLACK);
         add(bg);
