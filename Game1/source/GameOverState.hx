@@ -1,20 +1,25 @@
-package;
-
 import flixel.FlxState;
 import flixel.FlxG;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
 
+
 class GameOverState extends FlxState {
     var gameOverText:FlxText;
     var restartText:FlxText;
+    var winMessage:String;
+
+    public function new(?msg:String = "GAME OVER") {
+        super();
+        winMessage = msg;
+    }
 
     override public function create():Void {
         super.create();
 
         FlxG.cameras.bgColor = FlxColor.BLACK;
 
-        gameOverText = new FlxText(0, FlxG.height / 2 - 40, FlxG.width, "GAME OVER");
+        gameOverText = new FlxText(0, FlxG.height / 2 - 40, FlxG.width, winMessage);
         gameOverText.setFormat(null, 24, FlxColor.RED, "center");
         add(gameOverText);
 

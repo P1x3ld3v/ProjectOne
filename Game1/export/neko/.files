@@ -1,7 +1,14 @@
 export/neko/bin/assets/data/data-goes-here.txt
+export/neko/bin/assets/images/blackhole.png
 export/neko/bin/assets/images/bluetile.png
 export/neko/bin/assets/images/colseBtn.png
 export/neko/bin/assets/images/ContinueBtn.png
+export/neko/bin/assets/images/diceFive.png
+export/neko/bin/assets/images/diceFour.png
+export/neko/bin/assets/images/diceOne.png
+export/neko/bin/assets/images/diceSix.png
+export/neko/bin/assets/images/diceThree.png
+export/neko/bin/assets/images/diceTwo.png
 export/neko/bin/assets/images/graytile.png
 export/neko/bin/assets/images/greentile.png
 export/neko/bin/assets/images/images-go-here.txt
