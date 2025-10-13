@@ -15,6 +15,7 @@ export/neko/bin/assets/images/images-go-here.txt
 export/neko/bin/assets/images/PauseButtons.jpg
 export/neko/bin/assets/images/redtile.png
 export/neko/bin/assets/images/restartbtn.png
+export/neko/bin/assets/images/return.png
 export/neko/bin/assets/images/walkdown.png
 export/neko/bin/assets/images/walkleft.png
 export/neko/bin/assets/images/walkright.png

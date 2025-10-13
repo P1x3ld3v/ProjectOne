@@ -5,6 +5,7 @@ import flixel.*;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
 import flixel.group.FlxGroup.FlxTypedGroup;
+import MenuState;
 
 class PauseState extends FlxSubState
 {
@@ -17,12 +18,13 @@ class PauseState extends FlxSubState
 
 		
 		var overlay = new flixel.FlxSprite();
-		overlay.makeGraphic(FlxG.width,FlxG.height, 0x88000000);
+		overlay.makeGraphic(FlxG.width,FlxG.height, FlxColor.BLACK);
+		overlay.alpha=0.9;
 		add(overlay);
 
 		
-		var pauseText = new FlxText(0, FlxG.height / 3, FlxG.width, "Game Paused");
-        pauseText.setFormat(null, 24, 0xFFFFFFFF, "center");
+		var pauseText = new FlxText(0, 50, FlxG.width, "Paused");
+        pauseText.setFormat(null, 40, 0xFFFFFFFF, "center");
         add(pauseText);
 
        
@@ -46,8 +48,8 @@ class PauseState extends FlxSubState
         add(restartButton);
 
         // Quit button
-      	var quitButton = new FlxButton(0,0, "",onQuit);
-        quitButton.loadGraphic("assets/images/colseBtn.png",false);
+      	var quitButton = new FlxButton(0,0, "",onReturn);
+        quitButton.loadGraphic("assets/images/return.png",false);
         quitButton.scale.set(2,2);
         quitButton.x=FlxG.width-quitButton.width-10;
         quitButton.y=centerY-quitButton.height/2;
@@ -61,24 +63,28 @@ class PauseState extends FlxSubState
 		super.update(elapsed);
 
 		if (FlxG.keys.justPressed.ESCAPE)
+			
         close();
         
 	}
 
 	private function onResume():Void
 	{
+		FlxG.sound.play("sounds/Popnoise.ogg");
 		close();
 	}
 
 
     private function onRestart():Void
     {
+    	FlxG.sound.play("sounds/Popnoise.ogg");
        
         FlxG.switchState(new PlayState());
     }
 
-    private function onQuit():Void
+    private function onReturn():Void
     {
+    	FlxG.sound.play("sounds/Popnoise.ogg");
      
         FlxG.switchState(new StartState());
     }

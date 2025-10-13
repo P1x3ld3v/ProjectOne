@@ -116,6 +116,8 @@ class PlayState extends FlxState {
         super.update(elapsed);
         if (!moving && FlxG.keys.justPressed.SPACE) showDiceRoll();
 
+        if(FlxG.keys.justPressed.ESCAPE) openSubState (new PauseState());
+
     }
 
     // Displays dice roll animation.
