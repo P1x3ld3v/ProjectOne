@@ -38,7 +38,7 @@ class PauseState extends FlxSubState
         
 
         // Restart button
-        var restartButton = new FlxButton(0,0,onRestart());
+        var restartButton = new FlxButton(0,0,"",onRestart);
         restartButton.loadGraphic("assets/images/restartbtn.png",false);
         restartButton.scale.set(2,2);
         restartButton.x=10;

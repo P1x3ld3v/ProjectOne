@@ -1,5 +1,17 @@
 export/neko/bin/assets/data/data-goes-here.txt
+export/neko/bin/assets/images/bluetile.png
+export/neko/bin/assets/images/colseBtn.png
+export/neko/bin/assets/images/ContinueBtn.png
+export/neko/bin/assets/images/graytile.png
+export/neko/bin/assets/images/greentile.png
 export/neko/bin/assets/images/images-go-here.txt
+export/neko/bin/assets/images/PauseButtons.jpg
+export/neko/bin/assets/images/redtile.png
+export/neko/bin/assets/images/restartbtn.png
+export/neko/bin/assets/images/walkdown.png
+export/neko/bin/assets/images/walkleft.png
+export/neko/bin/assets/images/walkright.png
+export/neko/bin/assets/images/walkup.png
 export/neko/bin/assets/music/music-goes-here.txt
 export/neko/bin/assets/sounds/sounds-go-here.txt
 export/neko/bin/flixel/sounds/beep.ogg

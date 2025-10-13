@@ -127,6 +127,12 @@ class PlayState extends FlxState {
     override public function update(elapsed:Float):Void {
         super.update(elapsed);
 
+        if (FlxG.keys.justPressed.ESCAPE)
+        {
+            trace("Pausing game, passing PlayState: " + this);
+            openSubState (new PauseState()); // Updated for deprecated warning
+        }
+    
        
         if (FlxG.keys.justPressed.SPACE && !helpBg.visible) {
             var roll = FlxG.random.int(1, 6);
